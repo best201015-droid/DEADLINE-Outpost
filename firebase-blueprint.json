@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Persistent survivor profile, upgrades, and mission progress owned by a single authenticated player.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the player."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Survivor callsign displayed in co-op and leaderboards."
+        },
+        "scrap": {
+          "type": "integer",
+          "description": "Persistent scrap currency earned across runs."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total survivor experience points."
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total completed runs."
+        },
+        "totalKills": {
+          "type": "integer",
+          "description": "Cumulative zombie eliminations."
+        },
+        "highestWave": {
+          "type": "integer",
+          "description": "Highest wave reached."
+        },
+        "highestScore": {
+          "type": "integer",
+          "description": "Personal best survival score."
+        },
+        "weaponUpgrades": {
+          "type": "object",
+          "description": "Map of upgrade tier levels for weapons and armor."
+        },
+        "missionProgress": {
+          "type": "object",
+          "description": "Map of mission IDs to progress counts and claimed flags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "scrap",
+        "xp",
+        "gamesPlayed",
+        "totalKills",
+        "highestWave",
+        "highestScore",
+        "weaponUpgrades",
+        "missionProgress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public global leaderboard entry storing a player's verified personal best per mode.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "score": {
+          "type": "integer"
+        },
+        "wave": {
+          "type": "integer"
+        },
+        "kills": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["solo", "coop"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["standard", "nightmare"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "score",
+        "wave",
+        "kills",
+        "mode",
+        "difficulty",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoopLobby": {
+      "title": "CoopLobby",
+      "description": "Multiplayer co-op room metadata for squad discovery and invite codes.",
+      "type": "object",
+      "properties": {
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "roomName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "isPrivate": {
+          "type": "boolean"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["standard", "nightmare"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "in_game", "finished"]
+        },
+        "maxPlayers": {
+          "type": "integer"
+        },
+        "playerCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "hostUid",
+        "hostName",
+        "roomName",
+        "inviteCode",
+        "isPrivate",
+        "difficulty",
+        "status",
+        "maxPlayers",
+        "playerCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LobbyMember": {
+      "title": "LobbyMember",
+      "description": "Authenticated survivor membership record inside a co-op lobby.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "ready": {
+          "type": "boolean"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "ready", "joinedAt"]
+    }
+  },
+  "firestore": {
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Owner-only survivor profile, upgrades, and mission progress."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global leaderboard records keyed by {uid}_{mode}."
+    },
+    "/lobbies/{lobbyId}": {
+      "schema": { "$ref": "#/entities/CoopLobby" },
+      "description": "Online co-op multiplayer lobbies."
+    },
+    "/lobbies/{lobbyId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/LobbyMember" },
+      "description": "Subcollection of squad members inside a co-op lobby."
+    }
+  }
+}

@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidWeaponUpgrades(u) {
+      return u is map
+        && u.keys().hasAll(['pistol', 'smg', 'shotgun', 'rifle', 'armor'])
+        && u.keys().hasOnly(['pistol', 'smg', 'shotgun', 'rifle', 'armor'])
+        && u.pistol is int && u.pistol >= 0 && u.pistol <= 10
+        && u.smg is int && u.smg >= 0 && u.smg <= 10
+        && u.shotgun is int && u.shotgun >= 0 && u.shotgun <= 10
+        && u.rifle is int && u.rifle >= 0 && u.rifle <= 10
+        && u.armor is int && u.armor >= 0 && u.armor <= 10;
+    }
+
+    function isValidMissionProgress(m) {
+      return m is map && m.keys().size() <= 20;
+    }
+
+    function isValidPlayerProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'scrap', 'xp', 'gamesPlayed',
+          'totalKills', 'highestWave', 'highestScore',
+          'weaponUpgrades', 'missionProgress', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'scrap', 'xp', 'gamesPlayed',
+          'totalKills', 'highestWave', 'highestScore',
+          'weaponUpgrades', 'missionProgress', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && data.scrap is int && data.scrap >= 0 && data.scrap <= 10000000
+        && data.xp is int && data.xp >= 0 && data.xp <= 100000000
+        && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+        && data.totalKills is int && data.totalKills >= 0 && data.totalKills <= 10000000
+        && data.highestWave is int && data.highestWave >= 0 && data.highestWave <= 10000
+        && data.highestScore is int && data.highestScore >= 0 && data.highestScore <= 100000000
+        && isValidWeaponUpgrades(data.weaponUpgrades)
+        && isValidMissionProgress(data.missionProgress)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, entryId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'score', 'wave', 'kills',
+          'mode', 'difficulty', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'score', 'wave', 'kills',
+          'mode', 'difficulty', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.mode in ['solo', 'coop']
+        && entryId == (data.uid + '_' + data.mode)
+        && data.difficulty in ['standard', 'nightmare']
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && data.score is int && data.score >= 0 && data.score <= 100000000
+        && data.wave is int && data.wave >= 1 && data.wave <= 10000
+        && data.kills is int && data.kills >= 0 && data.kills <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLobby(data) {
+      return data.keys().hasAll([
+          'hostUid', 'hostName', 'roomName', 'inviteCode',
+          'isPrivate', 'difficulty', 'status', 'maxPlayers',
+          'playerCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'hostUid', 'hostName', 'roomName', 'inviteCode',
+          'isPrivate', 'difficulty', 'status', 'maxPlayers',
+          'playerCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.hostUid)
+        && data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 32
+        && data.roomName is string && data.roomName.size() >= 2 && data.roomName.size() <= 40
+        && data.inviteCode is string && data.inviteCode.size() == 6 && data.inviteCode.matches('^[A-Z0-9]{6}$')
+        && data.isPrivate is bool
+        && data.difficulty in ['standard', 'nightmare']
+        && data.status in ['waiting', 'in_game', 'finished']
+        && data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 4
+        && data.playerCount is int && data.playerCount >= 1 && data.playerCount <= data.maxPlayers
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLobbyMember(data, memberUid) {
+      return data.keys().hasAll(['uid', 'displayName', 'ready', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'ready', 'joinedAt'])
+        && data.uid == memberUid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && data.ready is bool
+        && data.joinedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /players/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidPlayerProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidPlayerProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'scrap', 'xp', 'gamesPlayed',
+          'totalKills', 'highestWave', 'highestScore',
+          'weaponUpgrades', 'missionProgress', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /leaderboard/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.score >= 0;
+      allow create: if isValidId(entryId)
+        && isVerified()
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(entryId)
+        && isVerified()
+        && isOwner(existing().uid)
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && incoming().uid == existing().uid
+        && incoming().mode == existing().mode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().score >= existing().score
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'score', 'wave', 'kills', 'difficulty', 'updatedAt'
+        ]);
+      allow delete: if isValidId(entryId) && isOwner(existing().uid);
+    }
+
+    match /lobbies/{lobbyId} {
+      allow get: if isValidId(lobbyId) && isVerified();
+      allow list: if isVerified() && resource.data.status in ['waiting', 'in_game'];
+      allow create: if isValidId(lobbyId)
+        && isVerified()
+        && isValidLobby(incoming())
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'waiting'
+        && incoming().playerCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(lobbyId)
+        && isVerified()
+        && existing().status != 'finished'
+        && isValidLobby(incoming())
+        && incoming().hostUid == existing().hostUid
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().hostUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'playerCount', 'updatedAt'])
+          )
+          ||
+          (
+            existing().status in ['waiting', 'in_game']
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['playerCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(lobbyId) && isVerified() && existing().hostUid == request.auth.uid;
+
+      match /members/{memberUid} {
+        allow get: if isValidId(lobbyId) && isValidId(memberUid) && isVerified()
+          && exists(/databases/$(database)/documents/lobbies/$(lobbyId));
+        allow list: if isVerified()
+          && exists(/databases/$(database)/documents/lobbies/$(lobbyId));
+        allow create: if isValidId(lobbyId)
+          && isValidId(memberUid)
+          && isOwner(memberUid)
+          && isValidLobbyMember(incoming(), memberUid)
+          && incoming().joinedAt == request.time
+          && exists(/databases/$(database)/documents/lobbies/$(lobbyId))
+          && get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.status == 'waiting';
+        allow update: if isValidId(lobbyId)
+          && isValidId(memberUid)
+          && isOwner(memberUid)
+          && isValidLobbyMember(incoming(), memberUid)
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && exists(/databases/$(database)/documents/lobbies/$(lobbyId))
+          && get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.status == 'waiting'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['ready', 'displayName']);
+        allow delete: if isValidId(lobbyId)
+          && isValidId(memberUid)
+          && isVerified()
+          && exists(/databases/$(database)/documents/lobbies/$(lobbyId))
+          && (
+            memberUid == request.auth.uid
+            || get(/databases/$(database)/documents/lobbies/$(lobbyId)).data.hostUid == request.auth.uid
+          );
+      }
+    }
+  }
+}
