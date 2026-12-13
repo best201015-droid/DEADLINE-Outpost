@@ -1,0 +1,9 @@
+{
+  "name": "DEADLINE: Outpost Zero",
+  "short_name": "Outpost Zero",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14"
+}

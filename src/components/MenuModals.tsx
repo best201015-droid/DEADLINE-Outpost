@@ -384,7 +384,7 @@ export const MenuOverlay: React.FC<Props> = ({
         )}
 
         {activeTab === 'coop' && (
-          <div className="pointer-events-auto max-w-4xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+          <div className="pointer-events-auto max-w-4xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[calc(var(--app-h,100vh)*0.78)] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-display text-2xl font-bold text-slate-100">
@@ -612,7 +612,7 @@ export const MenuOverlay: React.FC<Props> = ({
         )}
 
         {activeTab === 'armory' && (
-          <div className="pointer-events-auto max-w-3xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+          <div className="pointer-events-auto max-w-3xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[calc(var(--app-h,100vh)*0.78)] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-display text-2xl font-bold text-slate-100">
@@ -713,7 +713,7 @@ export const MenuOverlay: React.FC<Props> = ({
         )}
 
         {activeTab === 'missions' && (
-          <div className="pointer-events-auto max-w-3xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+          <div className="pointer-events-auto max-w-3xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[calc(var(--app-h,100vh)*0.78)] overflow-y-auto">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-display text-2xl font-bold text-slate-100">
@@ -801,7 +801,7 @@ export const MenuOverlay: React.FC<Props> = ({
         )}
 
         {activeTab === 'leaderboard' && (
-          <div className="pointer-events-auto max-w-3xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+          <div className="pointer-events-auto max-w-3xl w-full rounded-xl border border-white/12 bg-[#0B0E14]/94 p-6 space-y-5 max-h-[calc(var(--app-h,100vh)*0.78)] overflow-y-auto">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <Trophy className="w-5 h-5 text-amber-400" />
