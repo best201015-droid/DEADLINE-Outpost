@@ -6,6 +6,7 @@ import {
   submitLeaderboardScore,
 } from './firebase/services.ts';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { LandscapeLock } from './components/LandscapeLock.tsx';
 import { GameHud } from './components/GameHud.tsx';
 import { MenuOverlay, type ActiveTab } from './components/MenuModals.tsx';
 import { soundEngine } from './game/audio.ts';
@@ -509,7 +510,7 @@ function GameShell() {
   const localPlayer = snapshot?.players.find((p) => p.id === localPlayerId) || null;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#0B0E14]">
+    <div className="relative w-full h-full overflow-hidden bg-[#0B0E14]">
       {/* Dedicated WebGL Mount */}
       <div ref={canvasMountRef} className="fixed inset-0 z-0" />
 
@@ -607,10 +608,12 @@ function GameShell() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <AuthProvider>
-        <GameShell />
-      </AuthProvider>
-    </ErrorBoundary>
+    <LandscapeLock>
+      <ErrorBoundary>
+        <AuthProvider>
+          <GameShell />
+        </AuthProvider>
+      </ErrorBoundary>
+    </LandscapeLock>
   );
 }

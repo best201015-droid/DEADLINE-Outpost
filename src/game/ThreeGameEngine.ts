@@ -15,6 +15,7 @@ import {
   type TurretRig,
   type ZombieRig,
 } from './models.ts';
+import { isForcedLandscape, toAppCoords } from '../lib/orientation.ts';
 import { createProceduralTextures, type ProceduralTextureSet } from './textures.ts';
 import type {
   CameraMode,
@@ -59,6 +60,7 @@ export class ThreeGameEngine {
   private isSoftwareGl: boolean;
   private frameId = 0;
   private disposed = false;
+  private resizeObserver: ResizeObserver | null = null;
 
   private clock = new THREE.Clock();
   private playerRigs = new Map<string, { rig: SurvivorRig; weaponId: WeaponId; tx: number; tz: number; tyaw: number }>();
@@ -170,6 +172,10 @@ export class ThreeGameEngine {
     }
 
     window.addEventListener('resize', this.handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(container);
+    }
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
     window.addEventListener('mousemove', this.handleMouseMove);
 
@@ -207,9 +213,17 @@ export class ThreeGameEngine {
       this.yaw -= e.movementX * sens;
       this.pitch = Math.max(-0.25, Math.min(0.75, this.pitch + e.movementY * sens));
     } else {
-      const rect = this.renderer.domElement.getBoundingClientRect();
-      this.mouseNdcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.mouseNdcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      const canvas = this.renderer.domElement;
+      if (isForcedLandscape()) {
+        // App is CSS-rotated on mobile portrait; map into its local space.
+        const p = toAppCoords(e.clientX, e.clientY);
+        this.mouseNdcX = (p.x / (canvas.clientWidth || 1)) * 2 - 1;
+        this.mouseNdcY = -(p.y / (canvas.clientHeight || 1)) * 2 + 1;
+      } else {
+        const rect = canvas.getBoundingClientRect();
+        this.mouseNdcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        this.mouseNdcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      }
     }
   };
 
@@ -713,6 +727,8 @@ export class ThreeGameEngine {
     clearTimeout(this.frameId);
     this.exitPointerLock();
     window.removeEventListener('resize', this.handleResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     window.removeEventListener('mousemove', this.handleMouseMove);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);
